@@ -276,6 +276,11 @@ h1 span{background:linear-gradient(100deg,#ffc83d 35%,#fff6d6 50%,#ffc83d 65%) 0
     <button class="btn" type="button" id="toggle">Encerrar votação</button>
   </div>
 
+  <div class="card status">
+    <div><h3>Um voto por internet (IP)</h3><p class="hint" id="ipState">Carregando…</p></div>
+    <button class="btn ghost" type="button" id="ipToggle">Desligar</button>
+  </div>
+
   <div class="card">
     <h3>Online agora</h3>
     <div class="online"><i></i><strong id="onCount">0</strong><span id="onLabel">aparelhos no site</span></div>
@@ -293,7 +298,7 @@ h1 span{background:linear-gradient(100deg,#ffc83d 35%,#fff6d6 50%,#ffc83d 65%) 0
   </div>
 
   <div class="card">
-    <h3><span class="live"></span>Chat ao vivo <small style="opacity:.5;font-weight:400">· versão 10</small></h3>
+    <h3><span class="live"></span>Chat ao vivo <small style="opacity:.5;font-weight:400">· versão 11</small></h3>
     <p class="hint">Tudo o que a torcida escreve aparece aqui na hora. Apague, bloqueie por 10 minutos ou bana para sempre.</p>
     <div class="row" style="margin:0 0 14px"><button class="btn" type="button" id="chatToggle">Fechar chat</button><span class="sub" id="chatState" style="margin:0"></span></div>
     <label>Mensagem para a torcida quando o chat estiver fechado<input type="text" id="chatMsg" maxlength="140" placeholder="Ex.: O chat volta amanhã às 8h"></label>
@@ -385,7 +390,7 @@ window.FIREBASE_CONFIG = {
   const app = firebase.initializeApp(cfg, 'painel');
   const auth = app.auth(), db = app.database(), TS = firebase.database.ServerValue.TIMESTAMP;
 
-  const S = { names: {}, open: true, chatOpen: true, chatMsg: '', deadline: DEADLINE0, votes: {}, bans: {}, chat: {}, presence: {}, me: null };
+  const S = { names: {}, open: true, chatOpen: true, chatMsg: '', ipLock: true, deadline: DEADLINE0, votes: {}, bans: {}, chat: {}, presence: {}, me: null };
   TEAMS.forEach(t => S.names[t.id] = t.name);
   const rows = {};
   TEAMS.forEach(t => {
@@ -435,7 +440,7 @@ window.FIREBASE_CONFIG = {
       const c = s.val() || {};
       TEAMS.forEach(t => S.names[t.id] = String((c.names && c.names[t.id]) || t.name));
       conn(true, '✔ Conectado ao banco: gincana-2026-e2070');
-      S.open = c.open !== false; S.chatOpen = c.chatOpen !== false; S.chatMsg = typeof c.chatMsg === 'string' ? c.chatMsg : ''; S.deadline = Number(c.deadline) || DEADLINE0;
+      S.open = c.open !== false; S.chatOpen = c.chatOpen !== false; S.ipLock = c.ipLock !== false; S.chatMsg = typeof c.chatMsg === 'string' ? c.chatMsg : ''; S.deadline = Number(c.deadline) || DEADLINE0;
       render();
     });
     on('votes', s => {
@@ -485,6 +490,8 @@ window.FIREBASE_CONFIG = {
     $('pState').textContent = $('pillText').textContent = aberta ? 'Votação aberta' : 'Votação encerrada';
     $('pill').classList.toggle('off', !aberta);
     $('toggle').textContent = S.open ? 'Encerrar votação' : 'Reabrir votação';
+    $('ipToggle').textContent = S.ipLock ? 'Desligar' : 'Ligar';
+    $('ipState').textContent = S.ipLock ? 'Ligado: cada conexão de internet só vota uma vez, mesmo limpando o cache. Em escola com um wi-fi só, isso pode barrar vários alunos.' : 'Desligado: vale só o limite por aparelho.';
     $('chatToggle').textContent = S.chatOpen ? 'Fechar chat' : 'Reabrir chat';
     { const m = $('chatMsg'); if (document.activeElement !== m) m.value = S.chatMsg; }
     $('chatState').textContent = S.chatOpen ? 'Chat aberto para a torcida.' : 'Chat fechado: ninguém consegue escrever.';
@@ -609,6 +616,9 @@ window.FIREBASE_CONFIG = {
 
   $('toggle').onclick = async () => {
     try { await db.ref('config/open').set(!S.open); } catch (e) { say('Não foi possível alterar a votação.'); }
+  };
+  $('ipToggle').onclick = async () => {
+    try { await db.ref('config/ipLock').set(!S.ipLock); } catch (e) { alert('Não gravou no Firebase: ' + (e && (e.code || e.message) || e)); }
   };
   $('chatToggle').onclick = async () => {
     const novo = !S.chatOpen;
