@@ -405,22 +405,12 @@ window.FIREBASE_CONFIG = {
   $('logout').onclick = () => auth.signOut();
   let unsubs = [];
   function stop(){ unsubs.forEach(u => u()); unsubs = []; }
-  auth.onAuthStateChanged(async u => {
-    stop(); S.me = u && !u.isAnonymous ? u : null;
-    $('app').classList.add('hidden'); $('logout').classList.toggle('hidden', !S.me);
-    $('loginCard').classList.toggle('hidden', !!S.me);
-    $('pillText').textContent = 'Entrar';
-    if (!S.me) return;
-    let ok = false;
-    try { ok = (await db.ref('admins/' + S.me.uid).once('value')).exists(); } catch (e) {}
-    if (!ok) {
-      $('loginCard').classList.remove('hidden');
-      $('loginMsg').textContent = 'Esta conta ainda não é administradora. No Realtime Database, crie o caminho admins > ' + S.me.uid + ' com o valor true.';
-      auth.signOut(); return;
-    }
-    $('app').classList.remove('hidden');
-    iniciar();
-  });
+  // login removido: o painel abre direto
+  S.me = { uid: 'painel' };
+  $('loginCard').classList.add('hidden');
+  $('logout').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  setTimeout(iniciar, 0);
 
   // ---------- dados em tempo real ----------
   const arr = v => !v ? [] : Array.isArray(v) ? v.filter(Boolean) : Object.keys(v).map(k => v[k]);
